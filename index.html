@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dental Leads CRM – Bangalore</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117; --surface: #181c27; --surface2: #1f2435; --border: #2a3048;
+    --accent: #4f8ef7; --green: #38d9a9; --yellow: #f59f00; --red: #f03e3e; --purple: #9775fa;
+    --orange: #fd7e14;
+    --text: #e8eaf0; --muted: #6b7799;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  #loader {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 999; gap: 16px;
+  }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loader p { color: var(--muted); font-size: 14px; }
+
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px;
+    font-size: 13px; color: var(--text); z-index: 500; opacity: 0;
+    transform: translateY(10px); transition: all .3s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 10px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 34px; height: 34px; background: var(--accent); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .logo h1 { font-size: 16px; font-weight: 700; }
+  .logo span { font-size: 11px; color: var(--muted); }
+  .header-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 12px; font-size: 12px; color: var(--muted); }
+  .stat-pill b { color: var(--text); font-weight: 600; }
+  .stat-pill.spaid b { color: var(--green); }
+  .stat-pill.spending b { color: var(--yellow); }
+  .stat-pill.sadvance b { color: var(--orange); }
+  .sync-indicator { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--green); }
+  .sync-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); padding: 0 24px; }
+  .tab { padding: 11px 18px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .2s; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  .toolbar { padding: 14px 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  .search-wrap { position: relative; flex: 1; min-width: 180px; max-width: 280px; }
+  .search-wrap input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 13px; padding: 8px 13px 8px 34px; outline: none; transition: border-color .2s; }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap .si { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+  select, .btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 13px; padding: 8px 13px; cursor: pointer; outline: none; transition: all .2s; }
+  select:focus, .btn:hover { border-color: var(--accent); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: #3a7de8; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+
+  /* PAY SUMMARY */
+  .pay-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(155px,1fr)); gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+  .pay-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .pay-card .pc-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+  .pay-card .pc-count { font-size: 24px; font-weight: 700; margin-bottom: 3px; }
+  .pay-card .pc-amt { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .pay-card.pc-paid { border-color: rgba(56,217,169,.3); } .pay-card.pc-paid .pc-count { color: var(--green); }
+  .pay-card.pc-pending { border-color: rgba(245,159,0,.3); } .pay-card.pc-pending .pc-count { color: var(--yellow); }
+  .pay-card.pc-advance { border-color: rgba(253,126,20,.3); } .pay-card.pc-advance .pc-count { color: var(--orange); }
+  .pay-card.pc-notint { border-color: rgba(240,62,62,.25); } .pay-card.pc-notint .pc-count { color: var(--red); }
+
+  .table-wrap { padding: 0 24px 28px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; min-width: 860px; }
+  thead th { background: var(--surface); border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .4px; text-transform: uppercase; padding: 10px 13px; text-align: left; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: var(--surface); }
+  tbody td { padding: 10px 13px; vertical-align: middle; }
+  .cell-name { font-weight: 600; max-width: 180px; }
+  .cell-phone { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .cell-addr { color: var(--muted); font-size: 12px; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell-amt { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; }
+
+  .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-new { background: rgba(79,142,247,.15); color: var(--accent); border: 1px solid rgba(79,142,247,.3); }
+  .badge-contacted { background: rgba(245,159,0,.12); color: var(--yellow); border: 1px solid rgba(245,159,0,.3); }
+  .badge-interested { background: rgba(56,217,169,.12); color: var(--green); border: 1px solid rgba(56,217,169,.3); }
+  .badge-closed { background: rgba(151,117,250,.12); color: var(--purple); border: 1px solid rgba(151,117,250,.3); }
+  .badge-notlead { background: rgba(240,62,62,.1); color: var(--red); border: 1px solid rgba(240,62,62,.25); }
+  .badge-site { background: rgba(56,217,169,.12); color: var(--green); border: 1px solid rgba(56,217,169,.3); }
+  .badge-nosite { background: rgba(107,119,153,.12); color: var(--muted); border: 1px solid rgba(107,119,153,.25); }
+  .badge-paid { background: rgba(56,217,169,.12); color: var(--green); border: 1px solid rgba(56,217,169,.3); }
+  .badge-pending { background: rgba(245,159,0,.12); color: var(--yellow); border: 1px solid rgba(245,159,0,.3); }
+  .badge-advance { background: rgba(253,126,20,.12); color: var(--orange); border: 1px solid rgba(253,126,20,.3); }
+  .badge-paynotint { background: rgba(240,62,62,.1); color: var(--red); border: 1px solid rgba(240,62,62,.25); }
+  .badge-nopay { background: rgba(107,119,153,.1); color: var(--muted); border: 1px solid rgba(107,119,153,.2); }
+
+  .note-text { font-size: 12px; color: var(--muted); max-width: 120px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .note-empty { font-size: 12px; color: #2e3550; font-style: italic; }
+  .actions { display: flex; gap: 5px; }
+  .icon-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 4px 8px; font-size: 12px; transition: all .2s; }
+  .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .icon-btn.del:hover { color: var(--red); border-color: var(--red); }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.78); backdrop-filter: blur(5px); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 560px; max-width: 95vw; max-height: 92vh; overflow-y: auto; padding: 26px; animation: slideUp .22s ease; }
+  @keyframes slideUp { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .modal-section-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 18px 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+  .form-grid .full { grid-column: 1/-1; }
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .4px; text-transform: uppercase; margin-bottom: 4px; }
+  input[type=text], input[type=tel], input[type=number], textarea, .form-select { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 13px; padding: 9px 12px; outline: none; transition: border-color .2s; }
+  input[type=text]:focus, input[type=tel]:focus, input[type=number]:focus, textarea:focus, .form-select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .btn-cancel { background: var(--surface2); }
+  .amount-wrap { position: relative; }
+  .amount-wrap .rupee { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+  .amount-wrap input { padding-left: 24px; }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .pagination { display: flex; gap: 5px; align-items: center; justify-content: flex-end; padding: 14px 24px 0; flex-wrap: wrap; }
+  .page-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 5px 11px; font-size: 12px; transition: all .2s; font-family: inherit; }
+  .page-btn:hover, .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .page-info { font-size: 12px; color: var(--muted); padding: 0 5px; }
+  .section { display: none; } .section.active { display: block; }
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div><p id="loader-text">Firebase ge connect aagthide…</p></div>
+<div id="toast"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🦷</div>
+    <div><h1>Dental Leads CRM</h1><span>Basaveshwara Nagar, Bangalore</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div class="header-stats">
+      <div class="stat-pill">Total: <b id="s-total">0</b></div>
+      <div class="stat-pill">No Website: <b id="s-nosite">0</b></div>
+      <div class="stat-pill spaid">💰 Paid: <b id="s-paid">0</b></div>
+      <div class="stat-pill spending">⏳ Pending: <b id="s-pending">0</b></div>
+      <div class="stat-pill sadvance">🔶 Advance: <b id="s-advance">0</b></div>
+    </div>
+    <div class="sync-indicator"><div class="sync-dot"></div><span id="sync-text">Connecting…</span></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('leads')" id="tab-leads">📋 Leads</div>
+  <div class="tab" onclick="switchTab('payments')" id="tab-payments">💳 Payments</div>
+</div>
+
+<!-- LEADS -->
+<div class="section active" id="section-leads">
+  <div class="toolbar">
+    <div class="search-wrap"><span class="si">🔍</span><input type="text" id="search" placeholder="Search clinic, phone…" oninput="render()"></div>
+    <select id="filter-status" onchange="render()">
+      <option value="">All Status</option><option>New</option><option>Contacted</option><option>Interested</option><option>Closed</option><option>Not Interested</option>
+    </select>
+    <select id="filter-website" onchange="render()">
+      <option value="">All Leads</option><option value="No">No Website</option><option value="Yes">Has Website</option>
+    </select>
+    <select id="filter-pay" onchange="render()">
+      <option value="">All Payments</option><option value="Paid">Paid</option><option value="Pending">Pending</option><option value="Advance">Advance</option><option value="Not Interested">Not Interested</option>
+    </select>
+    <select id="sort-by" onchange="render()"><option value="createdAt">Default</option><option value="name">Name A-Z</option><option value="status">Status</option></select>
+    <button class="btn btn-primary" onclick="openModal()">+ Add Lead</button>
+    <button class="btn btn-sm" onclick="exportCSV()">⬇ CSV</button>
+  </div>
+  <div id="pagination-top" class="pagination"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>#</th><th>Clinic Name</th><th>Phone</th><th>Address</th><th>Website</th>
+        <th>Lead Status</th><th>Payment</th><th>Amount</th><th>Notes</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div id="empty-state" class="empty" style="display:none">🔍 No leads found.</div>
+  </div>
+  <div id="pagination-bot" class="pagination"></div>
+</div>
+
+<!-- PAYMENTS -->
+<div class="section" id="section-payments">
+  <div class="pay-summary">
+    <div class="pay-card pc-paid"><div class="pc-label">✅ Paid</div><div class="pc-count" id="pc-paid-count">0</div><div class="pc-amt" id="pc-paid-amt">₹0</div></div>
+    <div class="pay-card pc-pending"><div class="pc-label">⏳ Pending</div><div class="pc-count" id="pc-pend-count">0</div><div class="pc-amt" id="pc-pend-amt">₹0</div></div>
+    <div class="pay-card pc-advance"><div class="pc-label">🔶 Advance</div><div class="pc-count" id="pc-adv-count">0</div><div class="pc-amt" id="pc-adv-amt">₹0 paid</div></div>
+    <div class="pay-card pc-notint"><div class="pc-label">❌ Not Interested</div><div class="pc-count" id="pc-notint-count">0</div><div class="pc-amt">—</div></div>
+  </div>
+  <div class="toolbar">
+    <div class="search-wrap"><span class="si">🔍</span><input type="text" id="pay-search" placeholder="Search clinic…" oninput="renderPayments()"></div>
+    <select id="pay-filter" onchange="renderPayments()">
+      <option value="">All Payment Status</option><option value="Paid">✅ Paid</option><option value="Pending">⏳ Pending</option><option value="Advance">🔶 Advance</option><option value="Not Interested">❌ Not Interested</option>
+    </select>
+    <button class="btn btn-sm" onclick="exportPayCSV()">⬇ CSV</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>#</th><th>Clinic Name</th><th>Phone</th><th>Lead Status</th>
+        <th>Payment Status</th><th>Total (₹)</th><th>Advance (₹)</th><th>Balance (₹)</th><th>Pay Notes</th><th>Edit</th>
+      </tr></thead>
+      <tbody id="pay-body"></tbody>
+    </table>
+    <div id="pay-empty" class="empty" style="display:none">💳 No payment records yet. Edit a lead to add payment info.</div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Add New Lead</h2>
+
+    <div class="modal-section-label">📋 Lead Info</div>
+    <div class="form-grid">
+      <div class="full"><label>Clinic Name *</label><input type="text" id="f-name" placeholder="e.g. Smile Dental Clinic"></div>
+      <div><label>Phone</label><input type="tel" id="f-phone" placeholder="098765 43210"></div>
+      <div><label>Address / Area</label><input type="text" id="f-area" placeholder="5th Main Rd"></div>
+      <div><label>Website</label><select id="f-website" class="form-select"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+      <div><label>Lead Status</label><select id="f-status" class="form-select"><option>New</option><option>Contacted</option><option>Interested</option><option>Closed</option><option>Not Interested</option></select></div>
+      <div class="full"><label>Notes</label><textarea id="f-notes" placeholder="Follow-up notes, reminders…"></textarea></div>
+    </div>
+
+    <div class="modal-section-label">💳 Payment Info</div>
+    <div class="form-grid">
+      <div><label>Payment Status</label>
+        <select id="f-paystatus" class="form-select">
+          <option value="">— None —</option>
+          <option value="Paid">✅ Paid</option>
+          <option value="Pending">⏳ Pending</option>
+          <option value="Advance">🔶 Advance</option>
+          <option value="Not Interested">❌ Not Interested</option>
+        </select>
+      </div>
+      <div><label>Total Amount (₹)</label><div class="amount-wrap"><span class="rupee">₹</span><input type="number" id="f-amount" placeholder="0" min="0"></div></div>
+      <div><label>Advance Paid (₹)</label><div class="amount-wrap"><span class="rupee">₹</span><input type="number" id="f-advance" placeholder="0" min="0"></div></div>
+      <div><label>Payment Notes</label><input type="text" id="f-paynotes" placeholder="UPI, cheque, cash…"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="save-btn" onclick="saveEntry()">Save Lead</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDLPB4xDAQQJdzqb2y_Nu-3r14dnyTqxSM",
+  authDomain: "dental-lead-a968e.firebaseapp.com",
+  projectId: "dental-lead-a968e",
+  storageBucket: "dental-lead-a968e.firebasestorage.app",
+  messagingSenderId: "595255609841",
+  appId: "1:595255609841:web:8e9e7f1b6281208f75dc50"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const colRef = collection(db, "dental_leads");
+
+const SEED = [
+  "Clove Dental Clinic - Basaveshwara Nagar|040 3824 5730|Basaveshwara Nagar|Yes",
+  "Samhita Dental and Polyclinic|074835 78147|9th Main Rd|Yes",
+  "Vignesh Dental Clinic|096865 73900|10th Main Rd|No",
+  "Partha Dental Clinic|096863 93012|10th Main Rd|Yes",
+  "Smile Line Dental Care Centre|093418 16644|8th Main Rd|Yes",
+  "Preethi Dental Clinic|063639 74390|15th Main Rd|No",
+  "JAYA SURYA Dental and Advanced Implant Center|099454 36866|1st Main Rd|Yes",
+  "Fab Dental|063639 39739|80 Feet Ring Rd|No",
+  "True Dent Dental Clinic|094495 41430|8th Main Rd|No",
+  "Sri Dental Clinic|098861 28606|8th Main Rd|Yes",
+  "Srinika Dental Care|098800 77752|Chord Rd|Yes",
+  "Sabka Dentist|088797 73374|Siddhaiah Puranik Rd|Yes",
+  "Sai Krupa Dental Care Hospital|098451 62355|Modi Hospital Rd|Yes",
+  "Basaveshwara Dental Clinic|094486 31496|1st Cross Rd|No",
+  "Pruthvik Dental Care||15th Main Rd|No",
+  "Nagu By Dr Gowri|099451 79026|80 Feet Ring Rd|No",
+  "Family Smiles Dental Clinic|078938 40022|Siddhaiah Puranik Rd|Yes",
+  "Elite Dental Basaveshwarnagar|080 2322 0191|Basaveshwara Nagar|Yes",
+  "Pooja Dental Clinic – Dr M L Sadanand|080 2338 3824|8th Main Rd|No",
+  "Dr Prasad's Dentistry|098865 80099|1st Main Rd|No",
+  "Sri Kalki Dental Care|080 2323 0393|3rd Cross Rd|No",
+  "ANU Dental and Implant Centre|096320 00667|5th Main Rd|No",
+  "Genesis Dental Care|094482 48382|6th Main Rd|No",
+  "M S Dental Clinic & Implant Centre|079752 59834|15th Main Rd|Yes",
+  "Ashvith Tooth Care|083107 62020|1st Main Rd|No",
+  "Trucare Dental And Surgical Clinic|096325 57577|5th Cross Rd|No",
+  "Shankari Dental Health Centre|098451 51761|Modi Hospital Rd|No",
+  "DentoFresh Family Cosmetic Dentistry|099022 40788|9th Main Rd|No",
+  "Om Poorna Dental Clinic|074066 11303|Pipeline Rd|No",
+  "COSMODENT Multispeciality Dental Center||5th Cross Rd|No",
+  "Meghana Dental Specialist Clinic|098459 89988|Shankar Mutt Rd|No",
+  "Sri Vignesh Dental Clinic|094801 79909|15th Main Rd|No",
+  "Chaitanya Dental Clinic|094480 53172|10th Main Rd|No",
+  "Denta Care|094482 79589|Siddhaiah Puranik Rd|No",
+  "Shreesha Dental Clinic|098455 33381|Shree Complex|No",
+  "Raghav Dental||1st Main Rd|No",
+  "Sharanya Dental Clinic|080 2348 5976|Reliance Fresh area|No",
+  "White Pearl Dental Studio|091106 69469|Ring Rd|No",
+  "Sandesh Dental Clinic||Magadi Main Rd|No",
+  "Happy Tooth Dental Clinic|098866 30801|9th B Cross Rd|No",
+  "N.J.B Dental Care|094835 22008|3rd A Cross Layout|No",
+  "Vaibhav Dental Clinic||Basaveshwara Nagar|No"
+].map(s => { const [name,phone,area,website]=s.split('|'); return {name,phone,area,website,status:'New',notes:'',payStatus:'',amount:0,advance:0,payNotes:''}; });
+
+let allData = [], editId = null, currentPage = 1;
+const PAGE_SIZE = 20;
+let seeded = false;
+
+const q = query(colRef, orderBy("createdAt","asc"));
+onSnapshot(q, async snap => {
+  allData = snap.docs.map(d=>({id:d.id,...d.data()}));
+  if (allData.length===0 && !seeded) {
+    seeded = true;
+    document.getElementById('loader-text').textContent = 'Data upload aagthide…';
+    for (const item of SEED) await addDoc(colRef,{...item,createdAt:serverTimestamp()});
+    return;
+  }
+  document.getElementById('loader').style.display='none';
+  document.getElementById('sync-text').textContent='Live sync ✓';
+  updateStats(); render(); renderPayments();
+}, err => {
+  document.getElementById('loader').style.display='none';
+  toast('⚠️ Firebase error: '+err.message);
+});
+
+window.switchTab = function(tab) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('section-'+tab).classList.add('active');
+}
+
+function fmt(n) { return '₹'+Number(n||0).toLocaleString('en-IN'); }
+
+function updateStats() {
+  document.getElementById('s-total').textContent = allData.length;
+  document.getElementById('s-nosite').textContent = allData.filter(r=>r.website==='No').length;
+  document.getElementById('s-paid').textContent = allData.filter(r=>r.payStatus==='Paid').length;
+  document.getElementById('s-pending').textContent = allData.filter(r=>r.payStatus==='Pending').length;
+  document.getElementById('s-advance').textContent = allData.filter(r=>r.payStatus==='Advance').length;
+
+  const paid=allData.filter(r=>r.payStatus==='Paid');
+  const pend=allData.filter(r=>r.payStatus==='Pending');
+  const adv=allData.filter(r=>r.payStatus==='Advance');
+  const notint=allData.filter(r=>r.payStatus==='Not Interested');
+  document.getElementById('pc-paid-count').textContent=paid.length;
+  document.getElementById('pc-paid-amt').textContent=fmt(paid.reduce((s,r)=>s+(r.amount||0),0));
+  document.getElementById('pc-pend-count').textContent=pend.length;
+  document.getElementById('pc-pend-amt').textContent=fmt(pend.reduce((s,r)=>s+(r.amount||0),0));
+  document.getElementById('pc-adv-count').textContent=adv.length;
+  document.getElementById('pc-adv-amt').textContent=fmt(adv.reduce((s,r)=>s+(r.advance||0),0))+' paid';
+  document.getElementById('pc-notint-count').textContent=notint.length;
+}
+
+const SB = {New:'badge-new',Contacted:'badge-contacted',Interested:'badge-interested',Closed:'badge-closed','Not Interested':'badge-notlead'};
+const PB = {Paid:'badge-paid',Pending:'badge-pending',Advance:'badge-advance','Not Interested':'badge-paynotint'};
+const PE = {Paid:'✅',Pending:'⏳',Advance:'🔶','Not Interested':'❌'};
+
+function getFiltered() {
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const fs=document.getElementById('filter-status').value;
+  const fw=document.getElementById('filter-website').value;
+  const fp=document.getElementById('filter-pay').value;
+  const sb=document.getElementById('sort-by').value;
+  let res=allData.filter(r=>{
+    const m=!q||(r.name||'').toLowerCase().includes(q)||(r.phone||'').includes(q)||(r.area||'').toLowerCase().includes(q)||(r.notes||'').toLowerCase().includes(q);
+    return m&&(!fs||r.status===fs)&&(!fw||r.website===fw)&&(!fp||r.payStatus===fp);
+  });
+  if(sb==='name') res.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  else if(sb==='status') res.sort((a,b)=>(a.status||'').localeCompare(b.status||''));
+  return res;
+}
+
+window.render = function() {
+  const filtered=getFiltered(), total=filtered.length;
+  const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+  if(currentPage>pages) currentPage=pages;
+  const slice=filtered.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
+  const tbody=document.getElementById('table-body');
+  if(!total){tbody.innerHTML='';document.getElementById('empty-state').style.display='';}
+  else {
+    document.getElementById('empty-state').style.display='none';
+    tbody.innerHTML=slice.map((r,i)=>`<tr>
+      <td style="color:var(--muted);font-size:11px;width:28px">${(currentPage-1)*PAGE_SIZE+i+1}</td>
+      <td class="cell-name">${r.name||''}</td>
+      <td class="cell-phone">${r.phone||'<span style="color:#2e3550">—</span>'}</td>
+      <td class="cell-addr" title="${r.area||''}">${r.area||'—'}</td>
+      <td><span class="badge ${r.website==='Yes'?'badge-site':'badge-nosite'}">${r.website==='Yes'?'✓ Yes':'✗ No'}</span></td>
+      <td><span class="badge ${SB[r.status]||'badge-new'}">${r.status||'New'}</span></td>
+      <td>${r.payStatus?`<span class="badge ${PB[r.payStatus]||'badge-nopay'}">${PE[r.payStatus]||''} ${r.payStatus}</span>`:'<span class="badge badge-nopay">—</span>'}</td>
+      <td class="cell-amt" style="color:${r.payStatus==='Paid'?'var(--green)':r.payStatus==='Pending'?'var(--yellow)':r.payStatus==='Advance'?'var(--orange)':'var(--muted)'}">${r.amount?'₹'+Number(r.amount).toLocaleString('en-IN'):'—'}</td>
+      <td>${r.notes?`<span class="note-text">${r.notes}</span>`:'<span class="note-empty">—</span>'}</td>
+      <td><div class="actions">
+        <button class="icon-btn" onclick="openModal('${r.id}')">✏️</button>
+        <button class="icon-btn del" onclick="deleteEntry('${r.id}')">🗑</button>
+      </div></td>
+    </tr>`).join('');
+  }
+  renderPagination(pages,total);
+}
+
+function renderPagination(pages,total) {
+  if(!total){['pagination-top','pagination-bot'].forEach(id=>document.getElementById(id).innerHTML='');return;}
+  const nums=Array.from({length:pages},(_,i)=>`<button class="page-btn ${currentPage===i+1?'active':''}" onclick="changePage(${i+1})">${i+1}</button>`).join('');
+  const h=`<span class="page-info">${Math.min((currentPage-1)*PAGE_SIZE+1,total)}–${Math.min(currentPage*PAGE_SIZE,total)} / ${total}</span>
+    <button class="page-btn" onclick="changePage(${currentPage-1})" ${currentPage===1?'disabled style="opacity:.4"':''}>←</button>${nums}
+    <button class="page-btn" onclick="changePage(${currentPage+1})" ${currentPage===pages?'disabled style="opacity:.4"':''}>→</button>`;
+  document.getElementById('pagination-top').innerHTML=h;
+  document.getElementById('pagination-bot').innerHTML=h;
+}
+
+window.changePage=function(p){
+  const f=getFiltered(),pages=Math.max(1,Math.ceil(f.length/PAGE_SIZE));
+  if(p<1||p>pages)return;currentPage=p;render();window.scrollTo(0,0);
+}
+
+window.renderPayments = function() {
+  const q=(document.getElementById('pay-search')||{value:''}).value.toLowerCase();
+  const pf=(document.getElementById('pay-filter')||{value:''}).value;
+  let res=allData.filter(r=>r.payStatus);
+  if(q) res=res.filter(r=>(r.name||'').toLowerCase().includes(q)||(r.phone||'').includes(q));
+  if(pf) res=res.filter(r=>r.payStatus===pf);
+  const tbody=document.getElementById('pay-body');
+  if(!res.length){tbody.innerHTML='';document.getElementById('pay-empty').style.display='';return;}
+  document.getElementById('pay-empty').style.display='none';
+  tbody.innerHTML=res.map((r,i)=>{
+    const bal=(r.amount||0)-(r.advance||0);
+    return `<tr>
+      <td style="color:var(--muted);font-size:11px">${i+1}</td>
+      <td class="cell-name">${r.name||''}</td>
+      <td class="cell-phone">${r.phone||'—'}</td>
+      <td><span class="badge ${SB[r.status]||'badge-new'}">${r.status||'New'}</span></td>
+      <td><span class="badge ${PB[r.payStatus]||'badge-nopay'}">${PE[r.payStatus]||''} ${r.payStatus}</span></td>
+      <td class="cell-amt">${r.amount?fmt(r.amount):'—'}</td>
+      <td class="cell-amt" style="color:var(--orange)">${r.advance?fmt(r.advance):'—'}</td>
+      <td class="cell-amt" style="color:${bal>0?'var(--red)':'var(--green)'}">${r.amount?fmt(bal):'—'}</td>
+      <td><span class="note-text">${r.payNotes||'—'}</span></td>
+      <td><button class="icon-btn" onclick="openModal('${r.id}')">✏️</button></td>
+    </tr>`;
+  }).join('');
+}
+
+window.openModal = function(id) {
+  editId=id||null;
+  document.getElementById('modal-title').textContent=id?'Edit Lead':'Add New Lead';
+  if(id){
+    const r=allData.find(x=>x.id===id);if(!r)return;
+    document.getElementById('f-name').value=r.name||'';
+    document.getElementById('f-phone').value=r.phone||'';
+    document.getElementById('f-area').value=r.area||'';
+    document.getElementById('f-website').value=r.website||'No';
+    document.getElementById('f-status').value=r.status||'New';
+    document.getElementById('f-notes').value=r.notes||'';
+    document.getElementById('f-paystatus').value=r.payStatus||'';
+    document.getElementById('f-amount').value=r.amount||'';
+    document.getElementById('f-advance').value=r.advance||'';
+    document.getElementById('f-paynotes').value=r.payNotes||'';
+  } else {
+    ['f-name','f-phone','f-area','f-notes','f-paynotes'].forEach(id=>document.getElementById(id).value='');
+    ['f-amount','f-advance'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('f-website').value='No';
+    document.getElementById('f-status').value='New';
+    document.getElementById('f-paystatus').value='';
+  }
+  document.getElementById('modal').classList.add('open');
+}
+
+window.closeModal=function(){document.getElementById('modal').classList.remove('open');}
+
+window.saveEntry=async function(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){toast('⚠️ Clinic name haaki!');return;}
+  const btn=document.getElementById('save-btn');
+  btn.textContent='Saving…';btn.disabled=true;
+  const entry={
+    name,phone:document.getElementById('f-phone').value.trim(),
+    area:document.getElementById('f-area').value.trim(),
+    website:document.getElementById('f-website').value,
+    status:document.getElementById('f-status').value,
+    notes:document.getElementById('f-notes').value.trim(),
+    payStatus:document.getElementById('f-paystatus').value,
+    amount:parseFloat(document.getElementById('f-amount').value)||0,
+    advance:parseFloat(document.getElementById('f-advance').value)||0,
+    payNotes:document.getElementById('f-paynotes').value.trim(),
+  };
+  try {
+    if(editId){await updateDoc(doc(db,'dental_leads',editId),entry);toast('✅ Updated!');}
+    else{await addDoc(colRef,{...entry,createdAt:serverTimestamp()});toast('✅ Lead added!');}
+    closeModal();
+  } catch(e){toast('❌ Error: '+e.message);}
+  btn.textContent='Save Lead';btn.disabled=false;
+}
+
+window.deleteEntry=async function(id){
+  if(!confirm('Delete this lead?'))return;
+  try{await deleteDoc(doc(db,'dental_leads',id));toast('🗑 Deleted');}
+  catch(e){toast('❌ Error: '+e.message);}
+}
+
+window.exportCSV=function(){
+  const rows=[['#','Clinic','Phone','Address','Website','Lead Status','Payment','Amount','Advance','Balance','Notes','Pay Notes']];
+  getFiltered().forEach((r,i)=>rows.push([i+1,r.name,r.phone,r.area,r.website,r.status,r.payStatus||'',r.amount||0,r.advance||0,(r.amount||0)-(r.advance||0),r.notes,r.payNotes||'']));
+  dlCSV(rows,'dental_leads.csv');
+}
+window.exportPayCSV=function(){
+  const rows=[['#','Clinic','Phone','Lead Status','Payment','Amount','Advance','Balance','Pay Notes']];
+  allData.filter(r=>r.payStatus).forEach((r,i)=>rows.push([i+1,r.name,r.phone,r.status,r.payStatus,r.amount||0,r.advance||0,(r.amount||0)-(r.advance||0),r.payNotes||'']));
+  dlCSV(rows,'dental_payments.csv');
+}
+function dlCSV(rows,fname){
+  const csv=rows.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fname;a.click();
+}
+
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
+</script>
+</body>
+</html>
